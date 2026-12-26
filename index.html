@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WAT Trainer · ISSB Word Association Practice</title>
+<style>
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#1c211e;--muted:#5c6560;--line:#dde1de;--green:#1f5c41;--green-dark:#164430;--tint:#eaf1ed;--red:#a63d35;--red-tint:#faeeec;--radius:10px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px 56px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:8px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.5px}
+h1{font-size:17px;margin:0;line-height:1.25}
+h2{font-size:15px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.label{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}
+.panel.full{margin-top:18px}
+textarea,input,select,button{font:inherit;color:inherit}
+textarea,input[type=text],input[type=number],input[type=search],select{width:100%;border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:0 12px;height:42px;font-size:16px}
+textarea{height:300px;padding:12px;resize:vertical;line-height:1.6}
+:focus-visible{outline:3px solid #7fae95;outline-offset:1px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 14px;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:var(--radius);padding:9px 14px;font-weight:600;font-size:13.5px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:#a8b5ad}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:var(--green-dark)}
+.btn.danger{color:var(--red)}
+.btn.danger.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.wide{width:100%;min-height:48px;font-size:15px;margin-top:16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.field label{display:block;margin-bottom:6px}
+.checks{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.checks label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:14px}
+.checks input{width:17px;height:17px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.checks .nested{margin-left:26px;color:var(--muted);font-size:13px}
+.msg{border-radius:var(--radius);padding:10px 12px;font-size:13.5px;margin-top:12px;background:var(--tint)}
+.msg.error{background:var(--red-tint);color:var(--red)}
+.fine{font-size:12px;color:var(--muted);margin:12px 0 0}
+
+/* practice */
+#session{max-width:760px;margin:0 auto}
+.session-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.counter{font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:5px;background:#e3e7e4;border-radius:5px;overflow:hidden;margin-bottom:18px}
+.fill{height:100%;background:var(--green);width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px 24px 26px;text-align:center}
+.ring{position:relative;width:92px;height:92px;margin:0 auto 20px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bg{stroke:#e3e7e4}
+.ring .fg{stroke:var(--green);stroke-linecap:round}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.ring.urgent .fg{stroke:var(--red)}
+.ring.urgent span{color:var(--red)}
+.word{font-size:clamp(34px,8vw,68px);font-weight:750;letter-spacing:-.5px;line-height:1.15;margin:6px 0 26px;overflow-wrap:anywhere}
+.card.paused .word{filter:blur(14px);user-select:none}
+#answer{height:54px;max-width:620px;display:block;margin:0 auto;text-align:center}
+.status-line{min-height:22px;font-size:13px;color:var(--muted);margin-top:10px}
+.controls{justify-content:center;margin-top:14px}
+.tools{justify-content:center;margin-top:10px}
+.tools .btn{min-height:34px;padding:6px 11px;font-size:12.5px;color:var(--muted)}
+.tools .btn[aria-pressed=true]{background:var(--tint);color:var(--green);border-color:#b7cdc0}
+body.focus .progress-info{display:none}
+body.focus .session-head{justify-content:center}
+body.in-session header.top{display:none}
+body.in-session .wrap{padding-top:28px}
+
+/* results + history */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.metric{border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.metric strong{display:block;font-size:30px;line-height:1.2;color:var(--green);font-variant-numeric:tabular-nums}
+.filters{display:grid;grid-template-columns:1fr 190px;gap:10px;margin:18px 0 10px}
+.table-wrap{border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);background:#f8f9f8}
+tbody tr:last-child td{border-bottom:0}
+td.sentence{overflow-wrap:anywhere;width:55%}
+tr.unanswered td{background:var(--red-tint)}
+.tag{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+tr.unanswered .tag{color:var(--red)}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.history-item small{display:block;color:var(--muted)}
+#historyList{max-height:320px;overflow:auto}
+dialog{border:1px solid var(--line);border-radius:14px;padding:22px;width:min(400px,calc(100% - 32px));color:var(--ink)}
+dialog::backdrop{background:rgba(20,28,23,.45)}
+dialog .row{justify-content:flex-end;margin-top:18px}
+
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+ .wrap{padding:0 12px 40px}.panel{padding:16px}
+ body.in-session .wrap{padding-top:10px}
+ .card{padding:18px 14px}.ring{width:68px;height:68px;margin-bottom:10px}.ring span{font-size:22px}
+ .word{margin:4px 0 14px}
+ .metrics{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr}
+ thead{display:none}
+ table,tbody,tr,td{display:block;width:100%}
+ tr{border-bottom:1px solid var(--line);padding:8px 0}tbody tr:last-child{border-bottom:0}
+ tr.unanswered{background:var(--red-tint)}tr.unanswered td{background:none}
+ td,td.sentence{border:0;padding:2px 12px;width:100%}
+ td.num{display:none}td.word-cell{font-weight:700}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px">This practice tool needs JavaScript to run.</p></noscript>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark" aria-hidden="true">WAT</div><div><div class="label">ISSB preparation</div><h1>Word Association Trainer</h1></div></div>
+  </header>
+
+  <main>
+  <section id="setup">
+    <div class="msg error" id="storageWarning" role="alert" hidden>This browser is blocking local storage, so your word bank and history will not survive a refresh.</div>
+    <div class="grid">
+      <div class="panel">
+        <h2><label for="words">Word bank</label></h2>
+        <p class="sub">One word per line. Commas and semicolons also work. Saved automatically in this browser.</p>
+        <textarea id="words" spellcheck="false" placeholder="Courage&#10;Duty&#10;Failure"></textarea>
+        <div class="stats" aria-live="polite"><span><b id="uniqueCount">0</b> unique words</span><span><b id="dupCount">0</b> duplicate entries ignored</span></div>
+        <div class="row">
+          <button type="button" class="btn" id="sampleBtn">Load sample words</button>
+          <button type="button" class="btn" id="importBtn">Import TXT file</button>
+          <button type="button" class="btn danger" id="clearBtn">Clear all</button>
+          <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+        </div>
+        <div class="msg" id="bankMessage" role="status" hidden></div>
+        <p class="fine">Sample words are for practice only. They are not official ISSB questions.</p>
+      </div>
+
+      <form class="panel" id="configForm" novalidate>
+        <h2>Session settings</h2>
+        <p class="sub">Press Enter to move on early.</p>
+        <div class="fields">
+          <div class="field"><label class="label" for="count">Words</label><select id="count"><option>20</option><option>40</option><option>60</option><option selected>80</option><option>100</option><option value="custom">Custom</option></select></div>
+          <div class="field" id="customField" hidden><label class="label" for="customCount">Custom count</label><input id="customCount" type="number" min="1" max="500" step="1" value="30" inputmode="numeric"></div>
+          <div class="field"><label class="label" for="seconds">Time per word</label><select id="seconds"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10" selected>10 seconds</option><option value="12">12 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div>
+          <div class="field"><label class="label" for="order">Sequence</label><select id="order"><option value="random">Randomized</option><option value="original">Original order</option></select></div>
+          <div class="field"><label class="label" for="mode">Mode</label><select id="mode"><option value="strict">Strict (auto)</option><option value="relaxed">Relaxed (manual)</option></select></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="focusMode"> Focus Mode (hide progress during practice)</label>
+          <label><input type="checkbox" id="sound"> Sound</label>
+          <label class="nested"><input type="checkbox" id="soundTick" checked> Last three seconds</label>
+          <label class="nested"><input type="checkbox" id="soundWord" checked> New word</label>
+          <label class="nested"><input type="checkbox" id="soundDone" checked> Session complete</label>
+        </div>
+        <div class="msg error" id="startError" role="alert" hidden></div>
+        <button type="submit" class="btn primary wide">Start practice</button>
+        <p class="fine">Shortcuts: <b>Enter</b> submit · <b>Space</b> pause or resume (when not typing) · <b>Esc</b> end session</p>
+      </form>
+    </div>
+
+    <div class="panel full">
+      <div class="row" style="justify-content:space-between"><h2>Practice history</h2><button type="button" class="btn danger" id="clearHistoryBtn" hidden>Clear history</button></div>
+      <p class="sub" id="historyEmpty">Your finished sessions will appear here.</p>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <section id="session" hidden aria-label="Practice session">
+    <div class="session-head"><div class="counter progress-info" id="counter"></div><div class="label">Practice session</div></div>
+    <div class="track progress-info" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" id="track"><div class="fill" id="fill"></div></div>
+    <div class="card" id="card">
+      <div class="ring" id="ring" role="timer" aria-label="Seconds remaining">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fg" id="arc" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100"/></svg>
+        <span id="time">10</span>
+      </div>
+      <div class="label">Your word</div>
+      <div class="word" id="word" aria-live="assertive"></div>
+      <form id="answerForm"><input id="answer" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" maxlength="500" placeholder="Write your sentence here" aria-label="Write your sentence"></form>
+      <div class="status-line" id="status" role="status"></div>
+    </div>
+    <div class="row controls">
+      <button type="button" class="btn" id="pauseBtn">Pause</button>
+      <button type="button" class="btn" id="skipBtn">Skip</button>
+      <button type="button" class="btn primary" id="nextBtn" hidden>Next word</button>
+      <button type="button" class="btn danger" id="endBtn">End session</button>
+    </div>
+    <div class="row tools">
+      <button type="button" class="btn" id="focusBtn" aria-pressed="false">Focus Mode</button>
+      <button type="button" class="btn" id="soundBtn" aria-pressed="false">Sound off</button>
+      <button type="button" class="btn" id="fullBtn" aria-pressed="false">Fullscreen</button>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="panel">
+      <div class="label" id="resultEyebrow">Session complete</div>
+      <h2 id="resultTitle" tabindex="-1">Performance report</h2>
+      <div class="metrics">
+        <div class="metric"><strong id="mAttempted">0</strong>Words attempted</div>
+        <div class="metric"><strong id="mAnswered">0</strong>Responses submitted</div>
+        <div class="metric"><strong id="mUnanswered">0</strong>Unanswered</div>
+        <div class="metric"><strong id="mPercent">0%</strong>Completion</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="againBtn">Practise again</button>
+        <button type="button" class="btn" id="backBtn">Back to setup</button>
+        <button type="button" class="btn" id="csvBtn">Download CSV</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Search words or sentences" aria-label="Search responses">
+        <select id="filter" aria-label="Filter by status"><option value="all">All responses</option><option value="Answered">Answered</option><option value="unanswered">Unanswered and skipped</option></select>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>No.</th><th>Word</th><th>My Sentence</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="fine" id="noMatch" hidden>No responses match.</p>
+      <p class="fine">This records whether you responded. It does not judge your sentences, assess personality or give an ISSB score.</p>
+    </div>
+  </section>
+  </main>
+</div>
+
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <h2 id="dialogTitle"></h2><p class="sub" id="dialogText"></p>
+  <div class="row"><button type="button" class="btn" id="dialogCancel">Cancel</button><button type="button" class="btn danger primary" id="dialogOk"></button></div>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MAX_SESSION = 500, MAX_HISTORY = 30, MAX_FILE = 1024 * 1024, ENTER_GUARD_MS = 400;
+const SAMPLE = "Courage,Duty,Failure,Family,Discipline,Honesty,Challenge,Success,Leader,Team,Pressure,Friend,Time,Knowledge,Country,Trust,Decision,Fear,Respect,Work,Opportunity,Mistake,Help,Patience,Confidence,Responsibility,Change,Future,Problem,Service,Unity,Dream,Education,Anger,Truth,Nature,Competition,Obstacle,Victory,Defeat,Health,Money,Power,Justice,Kindness,Ambition,Freedom,Sacrifice,Wisdom,Action,Home,Mother,Father,Teacher,Student,School,Book,River,Flood,Storm,Night,Morning,Road,Journey,Mountain,Forest,Sea,Village,City,Farmer,Doctor,Soldier,Flag,Law,Order,Peace,War,Danger,Rescue,Accident,Fire,Water,Food,Game,Sport,Exercise,Plan,Goal,Effort,Result,Reward,Promise,Secret,Advice,Criticism,Praise,Risk,Attempt,Habit,Character,Attitude,Hope,Doubt,Worry,Joy,Sorrow,Neighbour,Society,Stranger,Guest,Child,Elder,Science,Machine,Computer,Letter,News,Speech,Silence,Initiative,Cooperation,Difficulty,Strength,Weakness".split(",");
+
+/* ---------- Storage (never throws) ---------- */
+const Store = {
+  ok: true,
+  get(key, fallback) {
+    try { const v = localStorage.getItem("wat." + key); return v === null ? fallback : JSON.parse(v); }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem("wat." + key, JSON.stringify(value)); return true; }
+    catch { return false; }
+  }
+};
+
+/* ---------- Application state ---------- */
+const state = {
+  phase: "setup",          // setup | running | paused | results
+  config: null, deck: [], index: 0, results: [], planned: 0,
+  report: null             // session currently shown on the results screen
+};
+
+/* ---------- Word bank ---------- */
+const Bank = {
+  saveTimer: 0,
+  parse(text) {
+    const seen = new Set(), words = [];
+    let duplicates = 0;
+    for (const raw of text.replace(/\uFEFF/g, "").split(/[\r\n,;]+/)) {
+      const word = raw.trim().replace(/\s+/g, " ");
+      if (!word) continue;
+      const key = word.toLowerCase();
+      if (seen.has(key)) duplicates++; else { seen.add(key); words.push(word); }
+    }
+    return { words, duplicates };
+  },
+  refresh() {
+    const { words, duplicates } = this.parse($("words").value);
+    $("uniqueCount").textContent = words.length;
+    $("dupCount").textContent = duplicates;
+  },
+  save() {
+    clearTimeout(this.saveTimer); this.saveTimer = 0;
+    if (!Store.set("words", $("words").value)) $("storageWarning").hidden = false;
+  },
+  changed() {
+    this.refresh(); $("startError").hidden = true;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.save(), 300);
+  },
+  replace(text) { $("words").value = text; this.changed(); this.save(); },
+  message(text, isError) {
+    const box = $("bankMessage");
+    box.textContent = text; box.classList.toggle("error", !!isError); box.hidden = false;
+  },
+  importFile(file) {
+    if (!file) return;
+    if (file.size > MAX_FILE) return this.message("That file is larger than 1 MB. Choose a smaller word list.", true);
+    const reader = new FileReader();
+    reader.onerror = () => this.message("The file could not be read.", true);
+    reader.onload = () => {
+      const text = String(reader.result);
+      if (text.includes("\u0000")) return this.message("That does not look like a UTF-8 or plain text file.", true);
+      const added = this.parse(text).words.length;
+      if (!added) return this.message("No words were found in that file.", true);
+      const current = $("words").value.trim();
+      this.replace(current ? current + "\n" + text.trim() : text.trim());
+      this.message(`Imported ${file.name}: ${added} unique words read${current ? " and added to your bank" : ""}.`);
+    };
+    reader.readAsText(file);
+  }
+};
+
+/* ---------- Settings ---------- */
+const Settings = {
+  selects: ["count", "customCount", "seconds", "order", "mode"],
+  checks: ["focusMode", "sound", "soundTick", "soundWord", "soundDone"],
+  load() {
+    const saved = Store.get("settings", {}) || {};
+    for (const id of this.selects) {
+      if (saved[id] === undefined) continue;
+      const el = $(id), before = el.value;
+      el.value = saved[id];
+      if (el.tagName === "SELECT" && el.selectedIndex < 0) el.value = before;
+    }
+    for (const id of this.checks) if (typeof saved[id] === "boolean") $(id).checked = saved[id];
+    this.apply();
+  },
+  save() {
+    const data = {};
+    for (const id of this.selects) data[id] = $(id).value;
+    for (const id of this.checks) data[id] = $(id).checked;
+    Store.set("settings", data);
+  },
+  apply() {
+    $("customField").hidden = $("count").value !== "custom";
+    for (const id of ["soundTick", "soundWord", "soundDone"]) $(id).disabled = !$("sound").checked;
+    document.body.classList.toggle("focus", $("focusMode").checked);
+    $("focusBtn").setAttribute("aria-pressed", $("focusMode").checked);
+    $("soundBtn").setAttribute("aria-pressed", $("sound").checked);
+    $("soundBtn").textContent = $("sound").checked ? "Sound on" : "Sound off";
+  },
+  /** Returns {config} or {error}. */
+  validate(available) {
+    const choice = $("count").value;
+    const raw = choice === "custom" ? $("customCount").value.trim() : choice;
+    const count = Number(raw);
+    if (!available) return { error: "Your word bank is empty. Add words or load the sample words." };
+    if (!/^\d+$/.test(raw) || count < 1) return { error: "Enter a whole number of words, 1 or more." };
+    if (count > MAX_SESSION) return { error: `A session can have at most ${MAX_SESSION} words.` };
+    if (count > available) return { error: `You selected ${count} words but have only ${available} unique word${available === 1 ? "" : "s"}. Add more words or choose a smaller session.` };
+    return { config: { count, seconds: Number($("seconds").value), order: $("order").value, mode: $("mode").value } };
+  }
+};
+
+/* ---------- Sound ---------- */
+const Sound = {
+  ctx: null,
+  unlock() {
+    if (!$("sound").checked) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !this.ctx) this.ctx = new AC();
+      if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    } catch { this.ctx = null; }
+  },
+  play(kind) {
+    if (!$("sound").checked || !$(kind).checked || !this.ctx) return;
+    try {
+      const [freq, length] = { soundTick: [880, .08], soundWord: [520, .07], soundDone: [660, .45] }[kind];
+      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain(), now = this.ctx.currentTime;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(.12, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + length);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + length);
+    } catch { /* audio is optional */ }
+  }
+};
+
+/* ---------- Timer (deadline based, one interval at most) ---------- */
+const Timer = {
+  id: null, deadline: 0, left: 0, onTick: null, onExpire: null,
+  start(ms) { this.stop(); this.left = ms; this.resume(); },
+  resume() {
+    this.stop();
+    this.deadline = performance.now() + this.left;
+    this.id = setInterval(() => this.check(), 100);
+    this.check();
+  },
+  pause() { if (this.id !== null) this.left = Math.max(0, this.deadline - performance.now()); this.stop(); },
+  stop() { if (this.id !== null) clearInterval(this.id); this.id = null; },
+  check() {
+    if (this.id === null) return;
+    this.left = Math.max(0, this.deadline - performance.now());
+    this.onTick(this.left);
+    if (this.left <= 0) { this.stop(); this.onExpire(); }
+  }
+};
+
+/* ---------- Session controller and responses ---------- */
+const Session = {
+  token: 0,          // identifies the word on screen
+  recorded: -1,      // token of the last word saved: a word can never be saved twice
+  shownAt: 0, lastSecond: null, resumeAfterDialog: false,
+
+  shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  },
+  start() {
+    if (state.phase === "running" || state.phase === "paused") return;
+    Bank.save();
+    const { words } = Bank.parse($("words").value);
+    const { config, error } = Settings.validate(words.length);
+    if (error) { UI.show("setup"); $("startError").textContent = error; $("startError").hidden = false; $("startError").scrollIntoView({ block: "nearest" }); return; }
+    $("startError").hidden = true;
+    Settings.save(); Sound.unlock();
+    const pool = config.order === "random" ? this.shuffle([...words]) : words;
+    Object.assign(state, { config, deck: pool.slice(0, config.count), planned: config.count, index: 0, results: [], report: null, phase: "running" });
+    $("search").value = ""; $("filter").value = "all"; $("rows").textContent = "";
+    UI.show("session");
+    this.nextWord();
+  },
+  nextWord() {
+    this.token++; this.lastSecond = null; this.shownAt = performance.now();
+    $("answer").value = ""; $("answer").readOnly = false;
+    $("word").textContent = state.deck[state.index];
+    UI.progress(); UI.sessionControls();
+    Sound.play("soundWord");
+    $("answer").focus({ preventScroll: true });
+    Timer.start(state.config.seconds * 1000);
+  },
+  tick(ms) {
+    UI.timer(ms);
+    const s = Math.ceil(ms / 1000);
+    if (s !== this.lastSecond) { if (s >= 1 && s <= 3) Sound.play("soundTick"); this.lastSecond = s; }
+  },
+  expire() {
+    if (state.phase !== "running") return;
+    if (state.config.mode === "relaxed") UI.sessionControls();
+    else this.advance(false);
+  },
+  /** Save the word on screen exactly once. */
+  record(skipped) {
+    if (this.recorded === this.token) return false;
+    this.recorded = this.token;
+    const answer = skipped ? "" : $("answer").value.trim();
+    state.results.push({ word: state.deck[state.index], answer, status: skipped ? "Skipped" : answer ? "Answered" : "Unanswered" });
+    return true;
+  },
+  advance(skipped) {
+    if (state.phase !== "running" || !this.record(skipped)) return;
+    Timer.stop();
+    state.index++;
+    if (state.index >= state.deck.length) this.finish(false); else this.nextWord();
+  },
+  enter() {
+    // A blank Enter just after a new word appears was meant for the previous word.
+    if (!$("answer").value.trim() && performance.now() - this.shownAt < ENTER_GUARD_MS) return;
+    this.advance(false);
+  },
+  pause() {
+    if (state.phase !== "running") return;
+    Timer.pause(); state.phase = "paused";
+    $("answer").readOnly = true; UI.sessionControls();
+  },
+  resume() {
+    if (state.phase !== "paused") return;
+    state.phase = "running"; $("answer").readOnly = false;
+    UI.sessionControls(); $("answer").focus({ preventScroll: true });
+    Timer.resume();
+  },
+  toggle() { if (state.phase === "running") this.pause(); else this.resume(); },
+  confirmEnd() {
+    if ($("dialog").open || (state.phase !== "running" && state.phase !== "paused")) return;
+    const wasRunning = state.phase === "running";
+    this.pause();
+    Dialog.open("End this session?", "Your responses so far are kept. Anything typed for the current word is saved too.", "End session",
+      () => this.finish(true), () => { if (wasRunning) this.resume(); });
+  },
+  finish(endedEarly) {
+    if (state.phase !== "running" && state.phase !== "paused") return;
+    Timer.stop();
+    if (endedEarly) this.record(false);
+    state.phase = "results";
+    const report = {
+      date: new Date().toISOString(), planned: state.planned, endedEarly,
+      seconds: state.config.seconds, mode: state.config.mode, records: state.results
+    };
+    History.add(report);
+    Sound.play("soundDone");
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    Results.open(report);
+  }
+};
+
+/* ---------- Results and history ---------- */
+const summarise = records => {
+  const attempted = records.length, answered = records.filter(r => r.status === "Answered").length;
+  return { attempted, answered, unanswered: attempted - answered, percent: attempted ? Math.round(answered / attempted * 100) : 0 };
+};
+const when = iso => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+const Results = {
+  open(report, fromHistory) {
+    state.report = report; state.phase = "results";
+    $("search").value = ""; $("filter").value = "all";
+    const s = summarise(report.records);
+    $("resultEyebrow").textContent = fromHistory ? `Saved session · ${when(report.date)}` : report.endedEarly ? "Session ended early" : "Session complete";
+    $("resultTitle").textContent = `Performance report: ${s.attempted} of ${report.planned} words`;
+    $("mAttempted").textContent = s.attempted; $("mAnswered").textContent = s.answered;
+    $("mUnanswered").textContent = s.unanswered; $("mPercent").textContent = s.percent + "%";
+    this.rows();
+    UI.show("results");
+    $("resultTitle").focus({ preventScroll: true }); window.scrollTo(0, 0);
+  },
+  rows() {
+    if (!state.report) return;
+    const query = $("search").value.trim().toLowerCase(), filter = $("filter").value;
+    const fragment = document.createDocumentFragment();
+    state.report.records.forEach((r, i) => {
+      const answered = r.status === "Answered";
+      if (filter === "Answered" && !answered) return;
+      if (filter === "unanswered" && answered) return;
+      if (query && !(r.word + "\n" + r.answer).toLowerCase().includes(query)) return;
+      const tr = document.createElement("tr");
+      if (!answered) tr.className = "unanswered";
+      [["num", i + 1], ["word-cell", r.word], ["sentence", r.answer || "—"], ["tag", r.status]].forEach(([cls, text]) => {
+        const td = document.createElement("td"); td.className = cls; td.textContent = text; tr.appendChild(td);
+      });
+      fragment.appendChild(tr);
+    });
+    $("noMatch").hidden = fragment.childNodes.length > 0;
+    $("rows").replaceChildren(fragment);
+  }
+};
+
+const History = {
+  list: [],
+  load() {
+    const saved = Store.get("history", []);
+    this.list = Array.isArray(saved) ? saved.filter(s => s && Array.isArray(s.records) && s.records.every(r => r && typeof r.word === "string" && typeof r.answer === "string")) : [];
+    this.render();
+  },
+  persist() {
+    // If storage is full, drop the oldest sessions until it fits.
+    while (!Store.set("history", this.list) && this.list.length > 1) this.list.pop();
+  },
+  add(report) {
+    if (!report.records.length) return;
+    this.list.unshift(report); this.list.length = Math.min(this.list.length, MAX_HISTORY);
+    this.persist(); this.render();
+  },
+  clear() { this.list = []; this.persist(); this.render(); },
+  render() {
+    $("historyEmpty").hidden = this.list.length > 0;
+    $("clearHistoryBtn").hidden = !this.list.length;
+    $("historyList").replaceChildren(...this.list.map(report => {
+      const s = summarise(report.records);
+      const item = document.createElement("div"), text = document.createElement("div"), small = document.createElement("small"), btn = document.createElement("button");
+      item.className = "history-item"; text.textContent = when(report.date);
+      small.textContent = `${s.attempted} words · ${s.answered} answered · ${s.percent}% completion`;
+      btn.type = "button"; btn.className = "btn"; btn.textContent = "Review";
+      btn.addEventListener("click", () => Results.open(report, true));
+      text.appendChild(small); item.append(text, btn);
+      return item;
+    }));
+  }
+};
+
+/* ---------- CSV export ---------- */
+const CSV = {
+  cell(value) {
+    let text = String(value);
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;   // stop spreadsheets running it as a formula
+    return `"${text.replace(/"/g, '""')}"`;
+  },
+  build(records) {
+    const rows = [["No.", "Word", "My Sentence", "Status"], ...records.map((r, i) => [i + 1, r.word, r.answer, r.status])];
+    return "\uFEFF" + rows.map(row => row.map(this.cell).join(",")).join("\r\n") + "\r\n";
+  },
+  download() {
+    if (!state.report) return;
+    const url = URL.createObjectURL(new Blob([this.build(state.report.records)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `issb-wat-results-${state.report.date.slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+};
+
+/* ---------- UI rendering ---------- */
+const UI = {
+  show(name) {
+    for (const id of ["setup", "session", "results"]) $(id).hidden = id !== name;
+    document.body.classList.toggle("in-session", name === "session");
+    if (name === "setup") state.phase = "setup";
+    if (name === "session") window.scrollTo(0, 0);
+  },
+  timer(ms) {
+    $("time").textContent = Math.ceil(ms / 1000);
+    $("arc").style.strokeDashoffset = 100 - ms / (state.config.seconds * 1000) * 100;
+    $("ring").classList.toggle("urgent", ms <= 3000);
+  },
+  progress() {
+    const n = state.index + 1, total = state.deck.length, done = state.index / total * 100;
+    $("counter").textContent = `Word ${n} of ${total}`;
+    $("fill").style.width = done + "%";
+    $("track").setAttribute("aria-valuenow", Math.round(done));
+  },
+  sessionControls() {
+    const paused = state.phase === "paused", relaxed = state.config.mode === "relaxed";
+    const overtime = relaxed && Timer.left <= 0 && state.phase === "running" && Timer.id === null;
+    $("card").classList.toggle("paused", paused);
+    $("word").setAttribute("aria-hidden", paused);
+    $("pauseBtn").textContent = paused ? "Resume" : "Pause";
+    $("skipBtn").disabled = paused;
+    $("nextBtn").hidden = !relaxed; $("nextBtn").disabled = paused;
+    $("status").textContent = paused ? "Paused. The word is hidden until you resume."
+      : overtime ? "Time is up. Finish your sentence, then press Enter."
+      : relaxed ? "Press Enter or Next word when ready." : "Press Enter to submit.";
+  }
+};
+
+const Dialog = {
+  onOk: null, onCancel: null,
+  open(title, text, okLabel, onOk, onCancel) {
+    $("dialogTitle").textContent = title; $("dialogText").textContent = text; $("dialogOk").textContent = okLabel;
+    this.onOk = onOk; this.onCancel = onCancel;
+    if (typeof $("dialog").showModal !== "function") {   // very old browsers
+      if (window.confirm(title + "\n" + text)) onOk(); else if (onCancel) onCancel();
+      return;
+    }
+    $("dialog").returnValue = "";
+    $("dialog").showModal(); $("dialogCancel").focus();
+  },
+  closed() {
+    const fn = $("dialog").returnValue === "ok" ? this.onOk : this.onCancel;
+    this.onOk = this.onCancel = null;
+    if (fn) fn();
+  }
+};
+
+/* ---------- Event handling ---------- */
+function bindEvents() {
+  $("words").addEventListener("input", () => Bank.changed());
+  // Browsers insert very long multi-line pastes slowly, so set large ones directly.
+  $("words").addEventListener("paste", e => {
+    const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+    if (text.length < 5000) return;
+    e.preventDefault();
+    const el = e.target;
+    el.setRangeText(text.replace(/\r\n?/g, "\n"), el.selectionStart, el.selectionEnd, "end");
+    Bank.changed();
+  });
+  window.addEventListener("pagehide", () => { if (Bank.saveTimer) Bank.save(); });
+  $("sampleBtn").addEventListener("click", () => {
+    const load = () => { Bank.replace(SAMPLE.join("\n")); Bank.message(`${SAMPLE.length} sample words loaded.`); };
+    const current = $("words").value.trim();
+    if (current && current !== SAMPLE.join("\n")) Dialog.open("Replace your word bank?", "Loading the sample words removes the words you have now.", "Replace", load);
+    else load();
+  });
+  $("clearBtn").addEventListener("click", () => {
+    if (!$("words").value) return;
+    Dialog.open("Clear all words?", "This removes your saved word bank.", "Clear all", () => { Bank.replace(""); $("bankMessage").hidden = true; });
+  });
+  $("importBtn").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", e => { Bank.importFile(e.target.files[0]); e.target.value = ""; });
+
+  $("configForm").addEventListener("submit", e => { e.preventDefault(); Session.start(); });
+  $("configForm").addEventListener("input", () => { Settings.apply(); Settings.save(); $("startError").hidden = true; });
+  $("configForm").addEventListener("change", () => { Settings.apply(); Settings.save(); });
+
+  $("answerForm").addEventListener("submit", e => { e.preventDefault(); Session.enter(); });
+  $("answer").addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.repeat || e.isComposing)) e.preventDefault();   // held key or IME
+  });
+  $("pauseBtn").addEventListener("click", () => Session.toggle());
+  $("skipBtn").addEventListener("click", e => { if (e.detail < 2) { Session.advance(true); if (state.phase === "running") $("answer").focus(); } });
+  $("nextBtn").addEventListener("click", e => { if (e.detail < 2) Session.advance(false); });
+  $("endBtn").addEventListener("click", () => Session.confirmEnd());
+  $("focusBtn").addEventListener("click", () => { $("focusMode").checked = !$("focusMode").checked; Settings.apply(); Settings.save(); if (state.phase === "running") $("answer").focus(); });
+  $("soundBtn").addEventListener("click", () => { $("sound").checked = !$("sound").checked; Settings.apply(); Settings.save(); Sound.unlock(); if (state.phase === "running") $("answer").focus(); });
+
+  const root = document.documentElement;
+  if (!root.requestFullscreen) $("fullBtn").hidden = true;
+  $("fullBtn").addEventListener("click", () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+    request.catch(() => { $("status").textContent = "Fullscreen is not available here."; });
+    if (state.phase === "running") $("answer").focus();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const on = !!document.fullscreenElement;
+    $("fullBtn").setAttribute("aria-pressed", on);
+    $("fullBtn").textContent = on ? "Exit fullscreen" : "Fullscreen";
+  });
+
+  $("dialogOk").addEventListener("click", () => $("dialog").close("ok"));
+  $("dialogCancel").addEventListener("click", () => $("dialog").close("cancel"));
+  $("dialog").addEventListener("close", () => Dialog.closed());
+
+  document.addEventListener("keydown", e => {
+    if ($("dialog").open || (state.phase !== "running" && state.phase !== "paused")) return;
+    if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) Session.confirmEnd(); return; }
+    // While paused the input is read-only, so Space resumes from there too.
+    const typing = e.target === $("answer") && state.phase === "running";
+    if (e.code === "Space" && !typing && !e.target.closest("button")) { e.preventDefault(); if (!e.repeat) Session.toggle(); }
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) Timer.check(); });
+  window.addEventListener("beforeunload", e => {
+    if (state.phase === "running" || state.phase === "paused") { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  $("againBtn").addEventListener("click", () => Session.start());
+  $("backBtn").addEventListener("click", () => UI.show("setup"));
+  $("csvBtn").addEventListener("click", () => CSV.download());
+  $("search").addEventListener("input", () => Results.rows());
+  $("filter").addEventListener("change", () => Results.rows());
+  $("clearHistoryBtn").addEventListener("click", () => Dialog.open("Clear practice history?", "All saved sessions will be deleted.", "Clear history", () => History.clear()));
+}
+
+/* ---------- Start-up ---------- */
+(function init() {
+  Timer.onTick = ms => Session.tick(ms);
+  Timer.onExpire = () => Session.expire();
+  Store.ok = Store.set("probe", 1);
+  $("storageWarning").hidden = Store.ok;
+  const words = Store.get("words", "");
+  $("words").value = typeof words === "string" ? words : "";
+  Bank.refresh(); Settings.load(); History.load(); bindEvents();
+})();
+</script>
+</body>
+</html>
